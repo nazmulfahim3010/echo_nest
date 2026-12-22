@@ -58,6 +58,11 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             const Spacer(),
                             IconButton(
+                              tooltip: 'Download from URL',
+                              icon: const Icon(Icons.download_for_offline_outlined),
+                              onPressed: () => context.push('/download'),
+                            ),
+                            IconButton(
                               tooltip: 'Import music',
                               icon: const Icon(Icons.add_circle_outline_rounded),
                               onPressed: () => context.push('/import'),

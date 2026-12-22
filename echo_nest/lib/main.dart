@@ -10,9 +10,11 @@ import 'package:echo_nest/features/library/data/library_repository.dart';
 import 'package:echo_nest/features/playback/data/echo_audio_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   final db = AppDatabase();
   final storage = PrivateStorageService();

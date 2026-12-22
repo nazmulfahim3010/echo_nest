@@ -29,6 +29,11 @@ class LibraryScreen extends ConsumerWidget {
           title: const Text('Library'),
           actions: [
             IconButton(
+              tooltip: 'Download from URL',
+              icon: const Icon(Icons.download_for_offline_outlined),
+              onPressed: () => context.push('/download'),
+            ),
+            IconButton(
               tooltip: 'Import audio',
               icon: const Icon(Icons.library_add_rounded),
               onPressed: () => context.push('/import'),
@@ -61,6 +66,12 @@ class LibraryScreen extends ConsumerWidget {
                       onPressed: () => context.push('/import'),
                       icon: const Icon(Icons.add_rounded),
                       label: const Text('Import music'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/download'),
+                      icon: const Icon(Icons.download_for_offline_outlined),
+                      label: const Text('Download from URL'),
                     ),
                   ],
                 ),

@@ -1,5 +1,6 @@
 import 'package:echo_nest/features/home/presentation/home_screen.dart';
 import 'package:echo_nest/features/import/presentation/import_screen.dart';
+import 'package:echo_nest/features/import/presentation/url_download_screen.dart';
 import 'package:echo_nest/features/library/presentation/library_screen.dart';
 import 'package:echo_nest/features/playback/presentation/mini_player.dart';
 import 'package:echo_nest/features/playback/presentation/now_playing_screen.dart';
@@ -7,12 +8,17 @@ import 'package:echo_nest/features/playlists/presentation/playlist_detail_screen
 import 'package:echo_nest/features/playlists/presentation/playlists_screen.dart';
 import 'package:echo_nest/features/search/presentation/search_screen.dart';
 import 'package:echo_nest/features/settings/presentation/settings_screen.dart';
+import 'package:echo_nest/features/splash/presentation/splash_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 final GoRouter echoRouter = GoRouter(
-  initialLocation: '/home',
+  initialLocation: '/splash',
   routes: [
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashScreen(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return _EchoScaffoldShell(navigationShell: navigationShell);
@@ -65,6 +71,10 @@ final GoRouter echoRouter = GoRouter(
     GoRoute(
       path: '/import',
       builder: (context, state) => const ImportScreen(),
+    ),
+    GoRoute(
+      path: '/download',
+      builder: (context, state) => const UrlDownloadScreen(),
     ),
     GoRoute(
       path: '/now-playing',

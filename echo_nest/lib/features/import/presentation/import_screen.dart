@@ -2,6 +2,7 @@ import 'package:echo_nest/app/theme.dart';
 import 'package:echo_nest/core/database/app_database.dart';
 import 'package:echo_nest/core/providers.dart';
 import 'package:echo_nest/features/import/data/import_service.dart';
+import 'package:echo_nest/features/import/presentation/url_download_screen.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,11 +95,23 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final theme = Theme.of(context);
     final progress = _progress;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Import music')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Add music'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.folder_open_rounded), text: 'Local files'),
+              Tab(icon: Icon(Icons.link_rounded), text: 'YouTube / URL'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
@@ -212,7 +225,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               ),
             ),
           ],
-        ],
+              ],
+            ),
+            const UrlDownloadPane(),
+          ],
+        ),
       ),
     );
   }

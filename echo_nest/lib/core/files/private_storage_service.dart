@@ -211,5 +211,17 @@ class PrivateStorageService {
     }
     return (totalBytes, count);
   }
+
+  Future<String?> loadCompanionServerUrl() async {
+    final file = File(p.join((await rootDir).path, 'companion_server_url.txt'));
+    if (!await file.exists()) return null;
+    final value = (await file.readAsString()).trim();
+    return value.isEmpty ? null : value;
+  }
+
+  Future<void> saveCompanionServerUrl(String url) async {
+    final file = File(p.join((await rootDir).path, 'companion_server_url.txt'));
+    await file.writeAsString(url.trim());
+  }
 }
 

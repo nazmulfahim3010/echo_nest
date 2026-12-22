@@ -2,6 +2,7 @@ import 'package:echo_nest/core/database/app_database.dart';
 import 'package:echo_nest/core/files/private_storage_service.dart';
 import 'package:echo_nest/features/backup/data/backup_service.dart';
 import 'package:echo_nest/features/import/data/import_service.dart';
+import 'package:echo_nest/features/import/data/url_download_service.dart';
 import 'package:echo_nest/features/library/data/library_repository.dart';
 import 'package:echo_nest/features/library/domain/library_models.dart';
 import 'package:echo_nest/features/playback/data/echo_audio_handler.dart';
@@ -38,6 +39,13 @@ final importServiceProvider = Provider<ImportService>((ref) {
   return ImportService(
     ref.watch(appDatabaseProvider),
     ref.watch(privateStorageProvider),
+  );
+});
+
+final urlDownloadServiceProvider = Provider<UrlDownloadService>((ref) {
+  return UrlDownloadService(
+    ref.watch(privateStorageProvider),
+    ref.watch(importServiceProvider),
   );
 });
 

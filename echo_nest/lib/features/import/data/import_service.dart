@@ -9,6 +9,32 @@ import 'package:path/path.dart' as p;
 
 enum DuplicateResolution { skip, replace, keepCopy }
 
+class ImportMetadataOverride {
+  const ImportMetadataOverride({
+    this.title,
+    this.artistName,
+    this.albumTitle,
+    this.language,
+    this.genres = const [],
+    this.moods = const [],
+    this.customTags = const [],
+    this.artworkBytes,
+    this.durationMs,
+    this.metadataSource = 'user',
+  });
+
+  final String? title;
+  final String? artistName;
+  final String? albumTitle;
+  final String? language;
+  final List<String> genres;
+  final List<String> moods;
+  final List<String> customTags;
+  final Uint8List? artworkBytes;
+  final int? durationMs;
+  final String metadataSource;
+}
+
 class ImportItemError {
   const ImportItemError({required this.fileName, required this.reason});
   final String fileName;
@@ -93,8 +119,8 @@ class ImportService {
       );
 
       try {
-        final result = await _importSingleFile(File(path), onDuplicate: onDuplicate);
-        if (result) {
+        final songId = await importSingleFile(File(path), onDuplicate: onDuplicate);
+        if (songId != null) {
           imported++;
         } else {
           skipped++;
@@ -143,9 +169,12 @@ class ImportService {
     yield* importFiles(files, onDuplicate: onDuplicate);
   }
 
-  Future<bool> _importSingleFile(
+  /// Imports a single local audio file with optional [metadataOverride].
+  /// Returns the inserted song ID, or `null` if skipped as a duplicate.
+  Future<int?> importSingleFile(
     File sourceFile, {
     DuplicatePromptCallback? onDuplicate,
+    ImportMetadataOverride? metadataOverride,
   }) async {
     final fileName = p.basename(sourceFile.path);
     if (!await sourceFile.exists()) {
@@ -171,7 +200,7 @@ class ImportService {
         resolution = DuplicateResolution.skip;
       }
       if (resolution == DuplicateResolution.skip) {
-        return false;
+        return null;
       }
     }
 
@@ -179,12 +208,15 @@ class ImportService {
     String title = p.basenameWithoutExtension(fileName);
     String? artistName;
     String? albumTitle;
+    String? language;
     int durationMs = 0;
     int? trackNo;
     int? discNo;
     int? bitrate;
     int? sampleRate;
     final genres = <String>[];
+    final moods = <String>[];
+    final customTags = <String>[];
     Uint8List? artworkBytes;
 
     try {
@@ -215,6 +247,43 @@ class ImportService {
       // Fallback gracefully to filename-derived title.
     }
 
+    String metadataSource = 'embedded';
+    if (metadataOverride != null) {
+      metadataSource = metadataOverride.metadataSource;
+      if (metadataOverride.title != null && metadataOverride.title!.trim().isNotEmpty) {
+        title = metadataOverride.title!.trim();
+      }
+      if (metadataOverride.artistName != null) {
+        final trimmed = metadataOverride.artistName!.trim();
+        artistName = trimmed.isEmpty ? null : trimmed;
+      }
+      if (metadataOverride.albumTitle != null) {
+        final trimmed = metadataOverride.albumTitle!.trim();
+        albumTitle = trimmed.isEmpty ? null : trimmed;
+      }
+      if (metadataOverride.language != null) {
+        final trimmed = metadataOverride.language!.trim();
+        language = trimmed.isEmpty ? null : trimmed;
+      }
+      if (metadataOverride.durationMs != null && metadataOverride.durationMs! > 0) {
+        durationMs = metadataOverride.durationMs!;
+      }
+      if (metadataOverride.genres.isNotEmpty) {
+        genres
+          ..clear()
+          ..addAll(metadataOverride.genres.map((g) => g.trim()).where((g) => g.isNotEmpty));
+      }
+      if (metadataOverride.moods.isNotEmpty) {
+        moods.addAll(metadataOverride.moods.map((m) => m.trim()).where((m) => m.isNotEmpty));
+      }
+      if (metadataOverride.customTags.isNotEmpty) {
+        customTags.addAll(metadataOverride.customTags.map((t) => t.trim()).where((t) => t.isNotEmpty));
+      }
+      if (metadataOverride.artworkBytes != null && metadataOverride.artworkBytes!.isNotEmpty) {
+        artworkBytes = metadataOverride.artworkBytes;
+      }
+    }
+
     final ext = p.extension(fileName).toLowerCase();
     final uniqueTargetName = '${contentHash.substring(0, 12)}_${DateTime.now().microsecondsSinceEpoch}$ext';
     final storedFile = await _storage.copyAudioToPrivateStorage(
@@ -242,6 +311,7 @@ class ImportService {
       }
     }
 
+    late final int insertedSongId;
     await _db.transaction(() async {
       if (resolution == DuplicateResolution.replace && existing.isNotEmpty) {
         for (final old in existing) {
@@ -278,6 +348,7 @@ class ImportService {
               albumId: Value(albumId),
               artworkId: Value(artworkId),
               durationMs: Value(durationMs),
+              language: Value(language),
               filePath: storedFile.path,
               fileFormat: ext.replaceFirst('.', ''),
               fileSize: Value(fileSize),
@@ -286,8 +357,10 @@ class ImportService {
               discNo: Value(discNo),
               bitrate: Value(bitrate),
               sampleRate: Value(sampleRate),
+              metadataSource: Value(metadataSource),
             ),
           );
+      insertedSongId = songId;
 
       if (artistId != null) {
         await _db.into(_db.songArtists).insert(
@@ -296,24 +369,35 @@ class ImportService {
             );
       }
 
-      for (final genre in genres) {
-        final existingTag = await (_db.select(_db.tags)
-              ..where((t) => t.type.equals(TagType.genre.name) & t.name.equals(genre)))
-            .getSingleOrNull();
-        final tagId = existingTag?.id ??
-            await _db.into(_db.tags).insert(TagsCompanion.insert(type: TagType.genre, name: genre));
-        await _db.into(_db.songTags).insert(
-              SongTagsCompanion.insert(
-                songId: songId,
-                tagId: tagId,
-                source: const Value('embedded'),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+      await _insertTags(songId, TagType.genre, genres, metadataSource);
+      await _insertTags(songId, TagType.mood, moods, metadataSource);
+      await _insertTags(songId, TagType.custom, customTags, metadataSource);
     });
 
-    return true;
+    return insertedSongId;
+  }
+
+  Future<void> _insertTags(
+    int songId,
+    TagType type,
+    List<String> names,
+    String source,
+  ) async {
+    for (final name in names) {
+      final existingTag = await (_db.select(_db.tags)
+            ..where((t) => t.type.equals(type.name) & t.name.equals(name)))
+          .getSingleOrNull();
+      final tagId = existingTag?.id ??
+          await _db.into(_db.tags).insert(TagsCompanion.insert(type: type, name: name));
+      await _db.into(_db.songTags).insert(
+            SongTagsCompanion.insert(
+              songId: songId,
+              tagId: tagId,
+              source: Value(source),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    }
   }
 }
 
