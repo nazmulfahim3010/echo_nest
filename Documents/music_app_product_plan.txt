@@ -1,0 +1,1088 @@
+MUSIC LIBRARY & OFFLINE PLAYER PRODUCT PLAN AND FEATURE SPECIFICATION
+Version: 1.0 Date: 22 December 2026 Status: Initial product planning
+document
+
+====================================================================== 1.
+PRODUCT OVERVIEW
+======================================================================
+
+1.1 Product concept
+
+The product is a mobile-first, offline-first personal music library and
+audio player. Users can import audio they own or are authorized to use,
+keep it inside the application’s private storage, organize it
+automatically, play it online or offline, create playlists, and share
+playlist information with friends.
+
+The product takes inspiration from familiar music-streaming
+applications, but its central purpose is personal music ownership and
+management rather than providing a commercial streaming catalogue.
+
+The application should make a user’s own music collection easy to
+import, organize, search, customize, play, back up, and share where
+sharing is authorized.
+
+1.2 Product positioning
+
+A personal music operating system: one place to manage and enjoy a
+user-controlled music collection.
+
+1.3 Core product principles
+
+-   Offline-first: locally stored music must remain playable without an
+    internet connection.
+-   Local-first: personal playback and library operations must not
+    depend on a cloud service.
+-   Private by default: imported audio and personal listening history
+    should remain on the device unless the user explicitly chooses to
+    back up or share data.
+-   User control: automatically detected metadata and categories must be
+    editable.
+-   Rights-aware importing and sharing: the application must not bypass
+    platform restrictions or distribute audio without authorization.
+-   Modular development: build a dependable local player before adding
+    social and advanced intelligence features.
+-   Cost-conscious architecture: avoid unnecessary paid APIs and cloud
+    processing in the first release.
+
+======================================================================
+2. TARGET PLATFORMS AND USERS
+======================================================================
+
+2.1 Initial platform
+
+Recommended initial target: Android.
+
+Recommended application framework: Flutter and Dart.
+
+The architecture should avoid unnecessary Android-only assumptions so
+that iOS support can be evaluated after the Android experience is
+stable. Some storage, background-audio, and system-integration behavior
+will require platform-specific implementation and testing.
+
+2.2 Target users
+
+-   People who maintain their own music collections.
+-   Users who want reliable offline playback.
+-   Users who prefer organizing music by genre, mood, language, artist,
+    album, or custom tags.
+-   Users who want private app-managed storage instead of exposing their
+    collection in the phone’s public music folders.
+-   Friends who want to exchange playlists and music recommendations.
+-   Users who want to manage imported audio without depending on a
+    streaming subscription.
+
+======================================================================
+3. PRODUCT SCOPE
+======================================================================
+
+3.1 Core MVP scope
+
+The first usable release should include:
+
+1.  Import authorized audio files.
+2.  Store imported audio in app-private storage.
+3.  Extract and edit audio metadata.
+4.  Save and display album artwork.
+5.  Play, pause, seek, skip, shuffle, and repeat.
+6.  Continue playback in the background.
+7.  Support notification and lock-screen controls.
+8.  Play locally stored tracks without internet.
+9.  Maintain a local music library and database.
+10. Search and filter music.
+11. Create, edit, reorder, and delete playlists.
+12. Mark tracks as favorites.
+13. Handle missing files and duplicate imports gracefully.
+
+3.2 Later releases
+
+Later releases may add:
+
+-   Online metadata lookup.
+-   Automatic genre, mood, tempo, and language suggestions.
+-   Listening statistics.
+-   Equalizer and advanced playback settings.
+-   Lyrics and synchronized lyrics.
+-   Cloud backup and restore.
+-   User profiles and friends.
+-   Shared and collaborative playlists.
+-   Authorized audio sharing.
+-   AI-assisted recommendations.
+-   Listening-together sessions.
+-   Cross-device synchronization.
+
+3.3 Explicit non-goals for the initial release
+
+The MVP is not intended to be:
+
+-   A replacement for a licensed commercial streaming catalogue.
+-   A service that extracts audio from arbitrary YouTube videos.
+-   A public file-sharing network for copyrighted music.
+-   A cloud-dependent player.
+-   An AI-heavy application that requires paid inference for ordinary
+    playback or library management.
+
+======================================================================
+4. IMPORTING MUSIC
+======================================================================
+
+4.1 Supported initial import methods
+
+The MVP should support:
+
+-   Audio files selected through the Android system file picker.
+-   Files the user owns or is authorized to use.
+-   Supported audio files copied or imported from accessible locations.
+-   Authorized direct audio URLs only if the source and usage rights
+    permit downloading and local storage.
+
+Candidate formats include MP3, M4A/AAC, WAV, FLAC, and other formats
+supported by the selected playback engine and target platform. Actual
+format support must be verified through device testing.
+
+4.2 Import workflow
+
+1.  The user opens the Import screen.
+2.  The user selects an audio file or supported authorized source.
+3.  The application validates the file and supported format.
+4.  The application checks for a duplicate using file metadata and,
+    where appropriate, a content hash.
+5.  The application extracts available metadata.
+6.  The application extracts embedded artwork if available.
+7.  If artwork is missing, the application may offer an authorized
+    metadata/artwork lookup.
+8.  The application suggests genre, mood, language, and other tags when
+    enough information is available.
+9.  The user reviews or edits the information.
+10. The application copies the audio and artwork into app-private
+    storage.
+11. The application creates or updates the local database record.
+12. The imported track appears in the user’s library.
+
+4.3 Import requirements
+
+-   Show import progress and clear error messages.
+-   Support cancellation where technically safe.
+-   Avoid creating incomplete library records after failed imports.
+-   Detect duplicate files and offer a clear choice: skip, replace, or
+    import as a separate copy.
+-   Preserve the original audio quality unless the user explicitly
+    chooses a supported conversion.
+-   Never silently overwrite an existing track.
+-   Keep the app responsive during large imports.
+-   Handle low-storage conditions.
+-   Validate file extensions and actual file content rather than
+    trusting filenames alone.
+
+4.4 YouTube and other online video links
+
+A pasted YouTube URL may be useful as a reference for identifying a
+song, opening the original video, or retrieving metadata through
+permitted integrations.
+
+The application must not assume that a YouTube URL grants permission to
+download or extract its audio. YouTube’s terms and the relevant
+rights-holder permissions must be respected. Do not implement
+unrestricted YouTube-to-MP3 conversion or bypass platform controls.
+
+The product should instead support: - YouTube link recognition and
+validation. - Saving a link as a music reference. - Opening the original
+video through supported YouTube functionality. - Displaying permitted
+metadata where available. - Matching a reference to an audio file that
+the user separately owns or is authorized to import. - Licensed provider
+integrations if their terms permit the intended use.
+
+This rights-aware design is a product requirement, not an optional
+technical detail.
+
+======================================================================
+5. PRIVATE LOCAL STORAGE
+======================================================================
+
+5.1 Storage design
+
+Imported audio should be stored in the application’s private,
+app-specific storage area rather than the phone’s public music folder.
+
+A conceptual storage structure:
+
+Application private data/ audio/ track_.mp3 track_.flac artwork/
+artwork_.jpg cache/ temporary_imports/ backups/
+
+The exact paths should be generated using the platform’s supported
+application-storage APIs. Do not hard-code device-specific paths.
+
+5.2 Expected behavior
+
+-   Imported tracks should not automatically appear in the phone’s
+    general-purpose music library or gallery.
+-   The application should be able to play its stored tracks offline.
+-   Other ordinary applications should not have direct access to the
+    app-private files.
+-   The user should be able to remove tracks from the application.
+-   The application should report storage usage.
+-   Temporary files should be cleaned up safely.
+-   The application should explain that uninstalling it normally removes
+    app-specific data unless the user has separately backed it up.
+
+5.3 Privacy and security
+
+App-private storage is not equivalent to guaranteed encryption.
+Additional encryption may be considered for a later security milestone.
+
+The product must not claim protection against rooted devices,
+compromised operating systems, forensic access, or every backup
+scenario.
+
+Sensitive credentials and tokens must be stored using platform-secure
+storage. Never store passwords or service secrets in plain text.
+
+5.4 Backup and restore
+
+Cloud backup is not part of the first MVP.
+
+A later backup feature should let users choose what to back up: -
+Library metadata. - Playlist definitions. - Artwork. - Listening
+history. - Audio files, only where the user has the necessary rights and
+the storage provider’s terms permit it.
+
+Provide clear backup status, restore previews, conflict handling, and
+storage-usage information.
+
+======================================================================
+6. MUSIC PLAYER
+======================================================================
+
+6.1 Essential playback controls
+
+-   Play.
+-   Pause.
+-   Resume.
+-   Previous track.
+-   Next track.
+-   Seek through the track.
+-   Display elapsed and total duration.
+-   Shuffle.
+-   Repeat one.
+-   Repeat all.
+-   Queue management.
+-   Add to queue.
+-   Remove from queue.
+-   Clear queue.
+
+6.2 Playback behavior
+
+-   Playback must work for locally stored audio without internet.
+-   The player should continue playing when the application is in the
+    background, subject to operating-system rules.
+-   Show playback controls in the Android notification and lock screen.
+-   Respond appropriately to headphone and Bluetooth controls.
+-   Handle audio focus and interruptions, such as phone calls and other
+    applications requesting audio focus.
+-   Restore the queue and playback state where practical after process
+    termination or application restart.
+-   Avoid starting multiple competing playback engines.
+-   Handle unavailable, corrupted, or deleted audio files gracefully.
+
+6.3 Player interface
+
+The application should provide: - A compact mini-player visible from
+major screens. - A full-screen Now Playing screen. - Album artwork. -
+Track title and artist. - Progress bar and seek control. - Playback
+controls. - Favorite button. - Queue access. - Add-to-playlist action. -
+Optional lyrics area in a later release.
+
+6.4 Advanced playback features
+
+Potential later additions: - Equalizer. - Bass and treble controls. -
+Preset equalizer profiles. - Playback speed. - Crossfade. - Gapless
+playback. - Sleep timer. - Volume normalization, if supported by the
+chosen implementation. - Audio output/device selection where supported.
+
+These features must be tested across different Android devices and audio
+formats.
+
+======================================================================
+7. MUSIC LIBRARY AND METADATA
+======================================================================
+
+7.1 Library views
+
+The library should support browsing by: - All songs. - Artists. -
+Albums. - Genres. - Moods. - Languages. - Favorites. - Recently added. -
+Recently played. - Playlists. - Custom tags.
+
+7.2 Track metadata
+
+A track record may contain: - Internal track ID. - Title. - Artist. -
+Album. - Album artist. - Track number. - Disc number. - Duration. - File
+format. - File size. - Bitrate, if available. - Sample rate, if
+available. - Artwork reference. - Genre. - Language. - Mood tags. -
+Tempo estimate. - Vocal/instrumental label. - Import date. - Last played
+date. - Play count. - Favorite status. - File path or storage
+identifier. - Optional source/reference URL. - Metadata confidence and
+source.
+
+7.3 Metadata editing
+
+Users should be able to: - Edit title. - Edit artist. - Edit album. -
+Change artwork. - Add or remove genres. - Add or remove mood tags. - Set
+language. - Add custom tags. - Correct automatically detected
+information.
+
+Editing metadata should update the local database reliably. If the
+application later supports writing tags back into audio files, that
+should be an explicit operation with safe backups rather than an
+automatic side effect.
+
+7.4 Metadata lookup
+
+Potential services: - MusicBrainz API for recording, artist, and release
+information. - Cover Art Archive for available cover artwork. - Embedded
+tags in the imported file as the first source.
+
+External lookup results must be treated as suggestions. They can be
+missing, ambiguous, incorrect, or unavailable offline. Users must be
+able to edit the result.
+
+======================================================================
+8. AUTOMATIC MUSIC CATEGORIZATION
+======================================================================
+
+8.1 Purpose
+
+Reduce the work required to organize a large music collection.
+
+8.2 Suggested categories
+
+Genre: - Pop. - Rock. - Hip-hop. - Classical. - Electronic. - Jazz. -
+Folk. - Metal. - Other or unknown.
+
+Mood: - Happy. - Sad. - Relaxing. - Energetic. - Romantic. - Focus. -
+Party. - Workout. - Sleep.
+
+Other possible labels: - Language. - Tempo: slow, medium, fast. - Vocal
+or instrumental. - Acoustic or electronic. - Explicit-content flag,
+where reliably available.
+
+8.3 Categorization pipeline
+
+1.  Read embedded file metadata.
+2.  Check for reliable metadata matches.
+3.  Use an external metadata service when online and permitted.
+4.  Optionally analyze the audio using a suitable model or signal
+    processing library.
+5.  Save suggested labels and confidence information.
+6.  Let the user accept, reject, or edit suggestions.
+
+8.4 Candidate technologies
+
+-   FFmpeg for selected media-processing tasks.
+-   Essentia for music/audio analysis.
+-   librosa for signal processing and audio features.
+-   Pretrained audio-classification models where licensing and device
+    performance permit.
+
+8.5 Design constraints
+
+-   Do not claim that genre, mood, or language detection is always
+    accurate.
+-   Do not require cloud AI for basic library operation.
+-   Run expensive analysis in the background.
+-   Avoid repeatedly analyzing an unchanged file.
+-   Cache analysis results.
+-   Allow manual labels to override automatic suggestions.
+-   Record the source and confidence of automatically generated tags
+    where practical.
+
+======================================================================
+9. SEARCH, FILTERS, AND SMART PLAYLISTS
+======================================================================
+
+9.1 Search
+
+Search should support: - Track title. - Artist. - Album. - Genre. -
+Mood. - Language. - Custom tags. - Playlist name.
+
+Search should remain useful offline.
+
+9.2 Filters
+
+Users should be able to combine filters, for example: - Bangla + Rock. -
+English + Romantic. - Instrumental + Focus. - Favorites + Recently
+added. - Genre + artist. - Mood + tempo.
+
+9.3 Sorting
+
+Support sorting by: - Title. - Artist. - Album. - Date added. -
+Duration. - Play count. - Last played. - Custom playlist order.
+
+9.4 Smart playlists
+
+A later feature should allow users to define rules such as: - All songs
+tagged Romantic. - Songs added in the last 30 days. - Most played
+tracks. - Favorites not played recently. - All songs by a selected
+artist. - Tracks matching multiple user-selected filters.
+
+Smart playlists should update automatically as the library changes.
+
+======================================================================
+10. PLAYLIST MANAGEMENT
+======================================================================
+
+10.1 Standard playlists
+
+Users should be able to: - Create a playlist. - Rename a playlist. - Add
+a description. - Choose a cover. - Add tracks. - Remove tracks. -
+Reorder tracks using drag and drop. - Duplicate playlists. - Merge
+playlists. - Delete playlists. - Add a track to multiple playlists.
+
+10.2 Playlist behavior
+
+-   Playlist order should persist.
+-   Missing tracks should be identified rather than silently removed.
+-   Playlist operations should work offline.
+-   Deleting a playlist should not delete its audio tracks.
+-   Deleting a track should update or mark affected playlist entries.
+-   Provide confirmation for destructive actions.
+
+10.3 Later playlist features
+
+-   Rule-based smart playlists.
+-   Collaborative playlists.
+-   Shared playlist links.
+-   Playlist import/export.
+-   Playlist recommendations.
+-   Playlist version history, if collaboration requires it.
+
+======================================================================
+11. SOCIAL AND SHARING FEATURES
+======================================================================
+
+Social features should be added only after the local music experience is
+dependable.
+
+11.1 User profiles
+
+Possible profile fields: - Username. - Display name. - Profile image. -
+Short biography. - Public playlists. - Privacy settings.
+
+11.2 Friends
+
+-   Search for users.
+-   Send and accept friend requests.
+-   Remove friends.
+-   Block users.
+-   Control who can view public profile information.
+
+11.3 Playlist sharing
+
+Users may: - Share a playlist through a link or supported invitation. -
+Allow friends to view playlist information. - Allow friends to copy a
+playlist into their own library. - Collaborate on a playlist if the
+owner enables collaboration.
+
+A shared playlist should primarily contain track references and
+metadata, not automatically transfer copyrighted audio files.
+
+11.4 Collaborative playlists
+
+Potential capabilities: - Invite collaborators. - Add and remove
+tracks. - Reorder tracks. - Show who made a change. - Resolve
+simultaneous edits. - Let the owner revoke access.
+
+11.5 Audio sharing
+
+Actual audio-file sharing must be permission-aware. Only allow it when
+the user has the necessary rights and the service’s terms permit the
+transfer.
+
+Do not treat a playlist-sharing permission as permission to distribute
+the underlying audio.
+
+11.6 Listening together
+
+A later feature could synchronize playback for friends who each have
+access to the same track. The system should handle different track
+versions, missing tracks, network delays, and users leaving a session.
+
+======================================================================
+12. LISTENING STATISTICS AND PERSONALIZATION
+======================================================================
+
+Potential features: - Most played songs. - Most played artists. - Most
+played genres. - Total listening time. - Daily and monthly listening
+summaries. - Recently played tracks. - Favorite genres. - Listening
+trends. - Personal year-in-review report.
+
+Statistics should be generated from local playback history. Cloud
+synchronization can be optional.
+
+The user should be able to clear listening history and disable history
+collection if desired.
+
+======================================================================
+13. LYRICS AND DISCOVERY
+======================================================================
+
+13.1 Lyrics
+
+Potential later features: - Display available lyrics. - Synchronized
+lyrics where licensed and supported. - Manual lyrics entry and
+editing. - Save permitted lyrics for offline use. - Search within a
+user’s own lyrics collection.
+
+Lyrics providers have their own licensing and API terms. Do not assume
+that lyrics can be copied, stored, or redistributed without permission.
+
+13.2 Music discovery
+
+Potential later features: - Similar-track suggestions. - Similar-artist
+suggestions. - Recommendations based on a user’s own listening
+history. - Recommendations based on shared genres or moods. - New music
+reference lists.
+
+Recommendations should not require uploading a user’s private audio
+collection.
+
+======================================================================
+14. AI MUSIC ASSISTANT
+======================================================================
+
+An AI assistant is a later-stage feature, not an MVP dependency.
+
+Possible natural-language requests: - Find my Bangla rock songs. -
+Create a 30-minute running playlist. - Play something similar to my
+relaxing favorites. - Show songs I have not played recently. - Find all
+instrumental tracks. - Build a playlist from selected moods and genres.
+
+Initial implementation should prefer local database queries and
+rule-based recommendations. An AI model may translate natural-language
+requests into safe, validated library filters.
+
+The assistant must not delete files, share private content, or change
+important library data without user confirmation.
+
+======================================================================
+15. USER INTERFACE AND NAVIGATION
+======================================================================
+
+15.1 Visual direction
+
+Recommended visual style: - Modern dark theme. - Clean typography. -
+High-quality album artwork. - Clear hierarchy. - Minimal visual
+clutter. - Smooth but restrained animations. - Accessible contrast and
+touch targets.
+
+A light theme may be added later.
+
+15.2 Main navigation
+
+Suggested bottom navigation: 1. Home. 2. Library. 3. Import. 4.
+Playlists. 5. Settings.
+
+A persistent mini-player should be visible when a track is active.
+
+15.3 Home screen
+
+Possible sections: - Greeting. - Recently played. - Favorites. -
+Recently added. - Suggested playlists. - Most played. - Quick access to
+the active queue.
+
+15.4 Library screen
+
+Possible sections: - Songs. - Artists. - Albums. - Genres. - Moods. -
+Languages. - Favorites. - Custom tags.
+
+15.5 Import screen
+
+Should explain supported sources and rights requirements, show import
+progress, and provide clear recovery from failed imports.
+
+======================================================================
+16. TECHNICAL STACK
+======================================================================
+
+Recommended initial stack:
+
+Mobile application: - Flutter. - Dart.
+
+State management: - Riverpod.
+
+Navigation: - go_router.
+
+Audio: - just_audio. - audio_service. - audio_session.
+
+Local database: - SQLite. - Drift.
+
+Local file handling: - path_provider. - Platform-supported app-private
+storage APIs.
+
+Secure local credentials: - flutter_secure_storage.
+
+Network and connectivity: - A suitable HTTP client. - connectivity_plus,
+used as a connectivity hint rather than proof that a service is
+reachable.
+
+Cloud: - Supabase Flutter SDK. - Supabase Auth. - Supabase PostgreSQL. -
+Supabase Storage. - Supabase Realtime where needed.
+
+Optional custom backend: - Python. - FastAPI. - PostgreSQL integration
+where appropriate.
+
+Audio analysis: - Essentia. - librosa. - FFmpeg for specific processing
+needs.
+
+Testing: - Flutter unit tests. - Widget tests. - Integration tests. -
+Android device testing. - Offline and airplane-mode testing.
+
+Package selection must be checked for current maintenance status,
+license, platform compatibility, and API changes before implementation.
+
+======================================================================
+17. HIGH-LEVEL SYSTEM ARCHITECTURE
+======================================================================
+
+The application should be divided into a local core and optional cloud
+services.
+
+LOCAL APPLICATION | +– Flutter user interface | +– Riverpod state
+management | +– Playback service | | | +– just_audio | +– audio_service
+| +– audio_session | +– Local library service | | | +– Drift / SQLite |
++– Songs | +– Artists | +– Albums | +– Genres and tags | +– Playlists |
++– Listening history | +– Private file manager | | | +– Audio files | +–
+Artwork | +– Temporary imports | +– Metadata and analysis services | +–
+Embedded metadata +– Optional online lookup +– Optional audio analysis
+
+OPTIONAL CLOUD SERVICES | +– Supabase authentication +– User profiles +–
+Friend relationships +– Shared playlist metadata +– Collaboration events
++– Optional backup metadata and files | +– Optional FastAPI service | +–
+Custom processing +– Advanced analysis +– Recommendation logic
+
+The local player and local library must continue to work if every cloud
+service is unavailable.
+
+======================================================================
+18. DATABASE DESIGN
+======================================================================
+
+The following is a conceptual schema. Exact columns, indexes,
+constraints, and relationships should be finalized during database
+design.
+
+18.1 Local tables
+
+SONGS - id - title - artist_id - album_id - duration_ms - file_path -
+file_format - file_size - artwork_id - import_date - last_played_at -
+play_count - is_favorite - metadata_source - created_at - updated_at
+
+ARTISTS - id - name - artwork_id - created_at
+
+ALBUMS - id - title - artist_id - release_year - artwork_id
+
+GENRES - id - name
+
+MOODS - id - name
+
+SONG_GENRES - song_id - genre_id - source - confidence
+
+SONG_MOODS - song_id - mood_id - source - confidence
+
+SONG_TAGS - song_id - tag_id
+
+TAGS - id - name
+
+PLAYLISTS - id - name - description - artwork_id - created_at -
+updated_at - is_smart_playlist
+
+PLAYLIST_SONGS - id - playlist_id - song_id - position - added_at
+
+LISTENING_HISTORY - id - song_id - started_at - completed_at -
+listened_duration_ms
+
+ARTWORK - id - local_path - source - content_hash
+
+PLAYBACK_STATE - id - current_song_id - position_ms - repeat_mode -
+shuffle_enabled - updated_at
+
+18.2 Cloud tables
+
+USER_PROFILES - user_id - username - display_name - avatar_path - bio -
+privacy_settings
+
+FRIENDS - requester_id - recipient_id - status - created_at
+
+SHARED_PLAYLISTS - id - owner_id - title - description - visibility -
+created_at
+
+SHARED_PLAYLIST_TRACKS - id - playlist_id - track_reference - title -
+artist - position
+
+PLAYLIST_COLLABORATORS - playlist_id - user_id - role - created_at
+
+SYNC_STATE - user_id - device_id - last_sync_at - sync_version
+
+Cloud records must not expose private local file paths. Use stable track
+identifiers or metadata references for matching tracks across different
+users.
+
+======================================================================
+19. SECURITY, PRIVACY, AND LEGAL REQUIREMENTS
+======================================================================
+
+-   Use app-private storage for personal audio.
+-   Keep authentication tokens in secure storage.
+-   Apply Supabase Row Level Security to every user-owned cloud table.
+-   Validate all uploaded files and server requests.
+-   Apply upload size and rate limits.
+-   Avoid exposing service-role keys in the mobile application.
+-   Do not collect unnecessary personal data.
+-   Make social visibility and sharing permissions explicit.
+-   Allow users to delete their accounts and cloud data according to
+    applicable legal requirements.
+-   Explain local-data deletion and backup behavior.
+-   Respect copyright, music licensing, provider terms, and platform
+    restrictions.
+-   Do not implement unauthorized YouTube audio extraction.
+-   Do not automatically redistribute imported audio.
+-   Review the terms of every metadata, artwork, lyrics, and music
+    provider before integrating it.
+
+======================================================================
+20. DEVELOPMENT ROADMAP
+======================================================================
+
+PHASE 0 - PRODUCT AND TECHNICAL FOUNDATION
+
+-   Finalize product requirements.
+-   Confirm Android-first scope.
+-   Confirm import sources and legal boundaries.
+-   Define database schema.
+-   Define navigation and design system.
+-   Create Flutter project.
+-   Configure development and testing environments.
+
+Deliverable: A documented, buildable Flutter project foundation.
+
+PHASE 1 - CORE AUDIO PLAYER
+
+-   Integrate just_audio.
+-   Implement playback queue.
+-   Implement play, pause, seek, next, and previous.
+-   Implement shuffle and repeat.
+-   Add mini-player and full-screen player.
+-   Integrate background playback.
+-   Add notification and lock-screen controls.
+-   Handle audio focus and interruptions.
+
+Deliverable: A reliable player that can play test audio files.
+
+PHASE 2 - PRIVATE IMPORT AND STORAGE
+
+-   Implement file picker.
+-   Validate audio formats.
+-   Copy files to app-private storage.
+-   Extract embedded metadata.
+-   Extract artwork.
+-   Add duplicate detection.
+-   Handle failed and cancelled imports.
+-   Add storage usage display.
+
+Deliverable: Users can import and privately store authorized audio.
+
+PHASE 3 - LOCAL DATABASE AND LIBRARY
+
+-   Implement Drift database.
+-   Create songs, artists, albums, artwork, and tag tables.
+-   Connect imported files to database records.
+-   Build library screens.
+-   Implement search and sorting.
+-   Implement favorites.
+-   Add recently played and recently added.
+
+Deliverable: A searchable offline music library.
+
+PHASE 4 - PLAYLISTS AND FILTERS
+
+-   Create, edit, and delete playlists.
+-   Add and remove tracks.
+-   Reorder tracks.
+-   Add multiple filters.
+-   Add custom tags.
+-   Implement smart playlist foundations.
+
+Deliverable: A fully manageable personal music collection.
+
+PHASE 5 - AUTOMATIC CATEGORIZATION
+
+-   Integrate metadata lookup where permitted.
+-   Add genre suggestions.
+-   Add mood suggestions.
+-   Add language and tempo fields.
+-   Evaluate audio analysis libraries.
+-   Add manual correction.
+-   Store confidence and metadata source.
+
+Deliverable: An intelligently organized music library.
+
+PHASE 6 - POLISH AND ADVANCED PLAYER
+
+-   Improve playback recovery.
+-   Add sleep timer.
+-   Evaluate equalizer support.
+-   Add crossfade and gapless playback if reliable.
+-   Improve artwork caching.
+-   Test large libraries.
+-   Improve accessibility and animations.
+
+Deliverable: A polished everyday music player.
+
+PHASE 7 - CLOUD AND SOCIAL
+
+-   Add Supabase authentication.
+-   Add user profiles.
+-   Add friend relationships.
+-   Add shared playlist metadata.
+-   Add playlist invitations.
+-   Add collaborative editing.
+-   Add synchronization and conflict handling.
+-   Enforce privacy and access controls.
+
+Deliverable: A social layer that does not compromise offline playback.
+
+PHASE 8 - ADVANCED FEATURES
+
+-   Listening statistics.
+-   Lyrics integration.
+-   Cloud backup and restore.
+-   Recommendation engine.
+-   Natural-language music assistant.
+-   Listening-together sessions.
+
+Deliverable: An expanded personal music platform.
+
+The phases should be adjusted based on test results. Do not move to
+social or AI features while core playback, storage, and library
+integrity remain unreliable.
+
+======================================================================
+21. TESTING AND QUALITY REQUIREMENTS
+======================================================================
+
+21.1 Playback tests
+
+-   Play and pause.
+-   Seek forward and backward.
+-   Next and previous.
+-   Shuffle and repeat.
+-   Background playback.
+-   Notification controls.
+-   Lock-screen controls.
+-   Headphone controls.
+-   Audio interruptions.
+-   Queue restoration.
+
+21.2 Storage tests
+
+-   Import supported files.
+-   Import unsupported files.
+-   Import duplicate files.
+-   Import large files.
+-   Cancel an import.
+-   Handle low storage.
+-   Restart during or after import.
+-   Delete a track.
+-   Confirm the file is not exposed through the public music library.
+-   Confirm expected behavior after uninstall and reinstall.
+
+21.3 Offline tests
+
+-   Enable airplane mode.
+-   Open the library.
+-   Search for tracks.
+-   Play imported tracks.
+-   Edit metadata.
+-   Create playlists.
+-   Reorder playlists.
+-   Use favorites.
+-   Confirm no cloud request is required for these operations.
+
+21.4 Database tests
+
+-   Create and update records.
+-   Delete records safely.
+-   Handle missing files.
+-   Maintain playlist ordering.
+-   Prevent orphaned artwork references.
+-   Apply database migrations.
+-   Recover from interrupted operations.
+
+21.5 Social and security tests
+
+-   Confirm users cannot read another user’s private data.
+-   Test friend-request permissions.
+-   Test shared-playlist access.
+-   Test revoked access.
+-   Test concurrent playlist edits.
+-   Test account deletion.
+-   Test unauthorized file and API requests.
+
+======================================================================
+22. PERFORMANCE AND RELIABILITY GOALS
+======================================================================
+
+The product should aim for:
+
+-   Fast application startup.
+-   Responsive search on large libraries.
+-   Smooth scrolling through album artwork.
+-   Stable background playback.
+-   Low unnecessary battery consumption.
+-   Efficient artwork caching.
+-   No repeated expensive audio analysis.
+-   Reliable database transactions.
+-   Graceful handling of missing or corrupted files.
+-   Predictable storage usage.
+
+Performance targets should be measured on representative low-end,
+mid-range, and high-end Android devices rather than assumed.
+
+======================================================================
+23. COST AND INFRASTRUCTURE STRATEGY
+======================================================================
+
+The MVP should minimize recurring costs.
+
+Keep these operations local: - Playback. - File storage. - Metadata
+editing. - Playlist management. - Search and filtering. - Listening
+history. - Basic categorization.
+
+Use external services only when required: - Authentication. - Friend
+discovery. - Shared playlist synchronization. - Optional metadata
+lookup. - Optional cloud backup.
+
+Avoid uploading every audio file to cloud storage. Audio files can
+consume substantial storage and bandwidth, and rights may restrict
+redistribution.
+
+Review free-tier quotas, storage limits, API limits, and commercial
+terms before launch. Do not design the product around a free tier that
+may change.
+
+======================================================================
+24. RISKS AND MITIGATIONS
+======================================================================
+
+RISK: Unauthorized audio downloading MITIGATION: Support owned,
+licensed, and otherwise authorized imports. Do not build unrestricted
+YouTube-to-MP3 extraction.
+
+RISK: Background playback stops unexpectedly MITIGATION: Use a dedicated
+audio service, follow platform lifecycle rules, and test across device
+manufacturers.
+
+RISK: Incorrect automatic genre or mood labels MITIGATION: Treat labels
+as suggestions, store confidence, and allow manual editing.
+
+RISK: Large local music collections slow down the application
+MITIGATION: Use indexed database queries, pagination, and artwork
+caching.
+
+RISK: Users lose music after uninstalling or changing phones MITIGATION:
+Explain app-private storage behavior and add an optional, rights-aware
+backup and restore feature.
+
+RISK: Cloud services become unavailable MITIGATION: Keep playback and
+core library functions local-first.
+
+RISK: Users access another user’s private data MITIGATION: Apply strict
+authorization, Row Level Security, and security testing.
+
+RISK: Cloud storage and bandwidth costs grow MITIGATION: Share playlist
+metadata rather than copying audio by default.
+
+RISK: Package or platform changes break functionality MITIGATION: Pin
+and review dependencies, maintain tests, and verify platform
+compatibility before upgrades.
+
+======================================================================
+25. MVP ACCEPTANCE CRITERIA
+======================================================================
+
+The first release should not be considered complete until:
+
+1.  A user can import an authorized supported audio file.
+2.  The application stores it in app-private storage.
+3.  The track appears in the local library.
+4.  Available title, artist, duration, and artwork are displayed.
+5.  The user can edit track metadata.
+6.  The user can play, pause, seek, and skip tracks.
+7.  Playback continues in the background under supported conditions.
+8.  Notification and lock-screen controls work.
+9.  The track plays in airplane mode.
+10. The user can search and filter the local collection.
+11. The user can create and edit playlists.
+12. Playlist ordering persists after restarting the app.
+13. Duplicate imports are handled safely.
+14. Deleting a playlist does not delete its audio files.
+15. Missing or corrupted files produce understandable errors.
+16. The app does not require an account for basic local playback.
+17. Core functionality does not depend on Supabase or internet access.
+18. Private imported audio is not automatically published or shared.
+
+======================================================================
+26. OPEN PRODUCT DECISIONS
+======================================================================
+
+These decisions should be confirmed before final implementation:
+
+-   Android-only launch or Android followed by iOS.
+-   Whether the product is initially personal-use or intended for public
+    Play Store distribution.
+-   Whether accounts are optional permanently or only in the MVP.
+-   Whether cloud backup is a paid, free, or user-provided storage
+    feature.
+-   Which authorized import sources will be supported.
+-   Which audio formats are required for the first release.
+-   Whether audio analysis runs on-device or through an optional
+    backend.
+-   Whether shared playlists are public, private, or invitation-only.
+-   Whether collaborative playlists are included in the first social
+    release.
+-   Whether the application needs a desktop companion in the future.
+-   Final product name, branding, and visual design.
+
+======================================================================
+27. FINAL PRODUCT DIRECTION
+======================================================================
+
+The recommended product is an Android-first, Flutter-based,
+offline-first personal music library.
+
+Its foundation is: - Flutter and Dart for the mobile application. -
+Riverpod for state management. - just_audio and audio_service for
+playback. - Drift and SQLite for the local library. - App-private
+storage for imported audio and artwork. - Supabase for optional
+authentication and social functionality. - FastAPI only when custom
+backend processing becomes necessary. - Essentia or librosa for optional
+music analysis.
+
+The development priority is:
+
+1.  Reliable playback.
+2.  Private local storage.
+3.  Local database and music library.
+4.  Search, filters, and playlists.
+5.  Automatic metadata and categorization.
+6.  Advanced playback and personalization.
+7.  Social sharing and collaboration.
+8.  Backup, recommendations, lyrics, and AI features.
+
+The defining product promise should be:
+
+“Your music, privately stored, intelligently organized, and always
+available offline.”
+
+This document is the initial product plan. It should be updated as
+technical prototypes, platform testing, licensing reviews, and user
+feedback clarify the final requirements.
